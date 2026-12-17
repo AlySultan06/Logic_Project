@@ -4,102 +4,114 @@ use IEEE.STD_LOGIC_1164.ALL;
 entity datapath_tb is
 end datapath_tb;
 
-architecture sim of datapath_tb is
+architecture Behavioral of datapath_tb is
+
     component datapath is
-        port(
-            clk, reset   : in STD_LOGIC;
-            instr        : in STD_LOGIC_VECTOR(31 downto 0);
+        Port (
+            clk          : in  STD_LOGIC;
+            reset        : in  STD_LOGIC;
+            instr        : in  STD_LOGIC_VECTOR(31 downto 0);
+            readdata     : in  STD_LOGIC_VECTOR(31 downto 0);
+            regdst       : in  STD_LOGIC;
+            jump         : in  STD_LOGIC;
+            branch       : in  STD_LOGIC;
+            memtoreg     : in  STD_LOGIC;
+            aluop        : in  STD_LOGIC_VECTOR(3 downto 0);
+            alusrc       : in  STD_LOGIC;
+            regwrite     : in  STD_LOGIC;
             zero         : out STD_LOGIC;
-            aluoperation : in STD_LOGIC_VECTOR(3 downto 0);
-            regwrite     : in STD_LOGIC;
-            aluout       : buffer STD_LOGIC_VECTOR(31 downto 0)
+            pc           : out STD_LOGIC_VECTOR(31 downto 0);
+            aluout       : buffer STD_LOGIC_VECTOR(31 downto 0);
+            writedata    : out STD_LOGIC_VECTOR(31 downto 0)
         );
     end component;
 
     signal clk          : STD_LOGIC := '0';
     signal reset        : STD_LOGIC := '0';
     signal instr        : STD_LOGIC_VECTOR(31 downto 0) := (others => '0');
-    signal zero         : STD_LOGIC;
-    signal aluoperation : STD_LOGIC_VECTOR(3 downto 0) := (others => '0');
+    signal readdata     : STD_LOGIC_VECTOR(31 downto 0) := (others => '0');
+    signal regdst       : STD_LOGIC := '0';
+    signal jump         : STD_LOGIC := '0';
+    signal branch       : STD_LOGIC := '0';
+    signal memtoreg     : STD_LOGIC := '0';
+    signal aluop        : STD_LOGIC_VECTOR(3 downto 0) := (others => '0');
+    signal alusrc       : STD_LOGIC := '0';
     signal regwrite     : STD_LOGIC := '0';
+    signal zero         : STD_LOGIC;
+    signal pc           : STD_LOGIC_VECTOR(31 downto 0);
     signal aluout       : STD_LOGIC_VECTOR(31 downto 0);
-    signal sim_done     : boolean := false;
+    signal writedata    : STD_LOGIC_VECTOR(31 downto 0);
 
-    constant clk_period : time := 10 ns;
+    constant CLK_PERIOD : time := 10 ns;
+
 begin
-    uut: datapath
+
+    UUT : datapath
         port map (
             clk          => clk,
             reset        => reset,
             instr        => instr,
-            zero         => zero,
-            aluoperation => aluoperation,
+            readdata     => readdata,
+            regdst       => regdst,
+            jump         => jump,
+            branch       => branch,
+            memtoreg     => memtoreg,
+            aluop        => aluop,
+            alusrc       => alusrc,
             regwrite     => regwrite,
-            aluout       => aluout
+            zero         => zero,
+            pc           => pc,
+            aluout       => aluout,
+            writedata    => writedata
         );
 
+    
     clk_process : process
     begin
-        if not sim_done then
-            clk <= '0';
-            wait for clk_period/2;
-            clk <= '1';
-            wait for clk_period/2;
-        else
-            wait;
-        end if;
+        clk <= '0';
+        wait for CLK_PERIOD / 2;
+        clk <= '1';
+        wait for CLK_PERIOD / 2;
     end process;
 
-    stim_proc: process
+    stim_proc : process
     begin
         reset <= '1';
-        wait for 20 ns;
+        wait for CLK_PERIOD;
         reset <= '0';
 
-        -- 1. NOR $1, $0, $0 -> $1 = 0xFFFFFFFF
-        instr <= "000000" & "00000" & "00000" & "00001" & "00000" & "100111";
-        aluoperation <= "1100";
-        regwrite <= '1';
-        wait for clk_period;
+        instr <= x"20020005";
+        regdst <= '0'; jump <= '0'; branch <= '0'; memtoreg <= '0';
+        aluoperation <= "0010"; alusrc <= '1'; regwrite <= '1';
+        wait for CLK_PERIOD;
 
-        -- 2. ADD $2, $1, $1 -> $2 = 0xFFFFFFFE
-        instr <= "000000" & "00001" & "00001" & "00010" & "00000" & "100000";
-        aluoperation <= "0010";
-        regwrite <= '1';
-        wait for clk_period;
+        instr <= x"2003000c";
+        wait for CLK_PERIOD;
 
-        -- 3. SUB $3, $1, $2 -> $3 = 0x00000001
-        instr <= "000000" & "00001" & "00010" & "00011" & "00000" & "100010";
-        aluoperation <= "0110";
-        regwrite <= '1';
-        wait for clk_period;
+        instr <= x"00432020";
+        regdst <= '1'; alusrc <= '0'; aluoperation <= "0010"; regwrite <= '1';
+        wait for CLK_PERIOD;
 
-        -- 4. SLT $4, $2, $3 -> (-2 < 1) = 0x00000001
-        instr <= "000000" & "00010" & "00011" & "00100" & "00000" & "101010";
-        aluoperation <= "0111";
-        regwrite <= '1';
-        wait for clk_period;
+        instr <= x"ac040050";
+        regdst <= '0'; alusrc <= '1'; aluoperation <= "0010"; regwrite <= '0';
+        wait for CLK_PERIOD;
 
-        -- 5. AND $5, $1, $3 -> 0x00000001
-        instr <= "000000" & "00001" & "00011" & "00101" & "00000" & "100100";
-        aluoperation <= "0000";
-        regwrite <= '1';
-        wait for clk_period;
+        instr <= x"8c050050";
+        readdata <= x"00000011";
+        regdst <= '0'; alusrc <= '1'; memtoreg <= '1'; aluoperation <= "0010"; regwrite <= '1';
+        wait for CLK_PERIOD;
 
-        -- 6. OR $6, $2, $3 -> 0xFFFFFFFF
-        instr <= "000000" & "00010" & "00011" & "00110" & "00000" & "100101";
-        aluoperation <= "0001";
-        regwrite <= '1';
-        wait for clk_period;
+        instr <= x"10850001";
+        readdata <= (others => '0');
+        branch <= '1'; memtoreg <= '0'; alusrc <= '0'; aluoperation <= "0110"; regwrite <= '0';
+        wait for CLK_PERIOD;
 
-        -- 7. SUB $7, $3, $4 -> 0x00000000, zero = '1'
-        instr <= "000000" & "00011" & "00100" & "00111" & "00000" & "100010";
-        aluoperation <= "0110";
-        regwrite <= '1';
-        wait for clk_period;
+        instr <= x"08000011";
+        branch <= '0'; jump <= '1';
+        wait for CLK_PERIOD;
 
-        regwrite <= '0';
-        sim_done <= true;
+        jump <= '0';
         wait;
     end process;
-end sim;
+
+end Behavioral;
