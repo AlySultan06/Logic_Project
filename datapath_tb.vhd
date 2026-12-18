@@ -65,7 +65,6 @@ begin
             writedata    => writedata
         );
 
-    
     clk_process : process
     begin
         clk <= '0';
@@ -82,28 +81,28 @@ begin
 
         instr <= x"20020005";
         regdst <= '0'; jump <= '0'; branch <= '0'; memtoreg <= '0';
-        aluoperation <= "0010"; alusrc <= '1'; regwrite <= '1';
+        aluop <= "0010"; alusrc <= '1'; regwrite <= '1';
         wait for CLK_PERIOD;
 
         instr <= x"2003000c";
         wait for CLK_PERIOD;
 
         instr <= x"00432020";
-        regdst <= '1'; alusrc <= '0'; aluoperation <= "0010"; regwrite <= '1';
+        regdst <= '1'; alusrc <= '0'; aluop <= "0010"; regwrite <= '1';
         wait for CLK_PERIOD;
 
         instr <= x"ac040050";
-        regdst <= '0'; alusrc <= '1'; aluoperation <= "0010"; regwrite <= '0';
+        regdst <= '0'; alusrc <= '1'; aluop <= "0010"; regwrite <= '0';
         wait for CLK_PERIOD;
 
         instr <= x"8c050050";
         readdata <= x"00000011";
-        regdst <= '0'; alusrc <= '1'; memtoreg <= '1'; aluoperation <= "0010"; regwrite <= '1';
+        regdst <= '0'; alusrc <= '1'; memtoreg <= '1'; aluop <= "0010"; regwrite <= '1';
         wait for CLK_PERIOD;
 
         instr <= x"10850001";
         readdata <= (others => '0');
-        branch <= '1'; memtoreg <= '0'; alusrc <= '0'; aluoperation <= "0110"; regwrite <= '0';
+        branch <= '1'; memtoreg <= '0'; alusrc <= '0'; aluop <= "0110"; regwrite <= '0';
         wait for CLK_PERIOD;
 
         instr <= x"08000011";

@@ -87,7 +87,7 @@ begin
             reset      => reset,
             jump       => jump,
             branch     => branch,
-            zero      => zero_sig,
+            zero       => zero_sig,
             instr_25_0 => instr(25 downto 0),
             sign_ext   => sign_ext_out,
             pc_out     => pc
@@ -111,12 +111,11 @@ begin
             data2      => reg_data2
         );
 
-
-    ALU : ALU
+    ALU_UNIT : ALU
         port map (
             data1   => reg_data1,
             data2   => alu_src_b,
-            aluop   => aluoperation,
+            aluop   => aluop,
             dataout => aluout,
             zflag   => zero_sig
         );
