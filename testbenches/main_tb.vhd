@@ -1,61 +1,48 @@
 library IEEE;
 use IEEE.STD_LOGIC_1164.ALL;
-use std.env.all;
 
 entity main_tb is
 end main_tb;
 
 architecture sim of main_tb is
-  constant CLK_PERIOD : time := 10 ns;
-
-  signal clk         : std_logic := '0';
-  signal rst         : std_logic := '0';
-  signal writedata   : std_logic_vector(31 downto 0);
-  signal dataadr     : std_logic_vector(31 downto 0);
-  signal memwrite    : std_logic;
-  signal stores_seen : integer := 0;
+    signal clk       : std_logic := '0';
+    signal rst       : std_logic := '1';
+    signal writedata : std_logic_vector(31 downto 0);
+    signal dataadr   : std_logic_vector(31 downto 0);
+    signal memwrite  : std_logic;
+    signal done      : boolean := false;
 begin
-  clk <= not clk after CLK_PERIOD / 2;
-  dut : entity work.Main_module
-    port map (
-      CLK       => clk,
-      RST       => rst,
-      Writedata => writedata,
-      dataadr   => dataadr,
-      memwrite  => memwrite
-    );
 
-  check_writes : process (clk)
-  begin
-    if rising_edge(clk) and rst = '0' and memwrite = '1' then
-      if stores_seen = 0 then
-        assert dataadr = x"00000050" and writedata = x"00000007"
-          report "Unexpected first store" severity failure;
-      elsif stores_seen = 1 then
-        assert dataadr = x"00000054" and writedata = x"00000007"
-          report "Unexpected second store" severity failure;
-      else
-        assert false report "Unexpected extra store" severity failure;
-      end if;
+    -- 10 ns clock, stops when the test is done
+    clk <= not clk after 5 ns when not done else '0';
 
-      stores_seen <= stores_seen + 1;
-    end if;
-  end process;
+    uut : entity work.Main_module
+        port map (CLK => clk, RST => rst, Writedata => writedata,
+                  dataadr => dataadr, memwrite => memwrite);
 
-  stimulus : process
-  begin
-    rst <= '1';
-    wait for 2 * CLK_PERIOD;
-    rst <= '0';
+    -- the program is already inside program_memory, so we only reset and watch
+    process
+    begin
+        wait for 20 ns;
+        rst <= '0';
 
-    wait for 25 * CLK_PERIOD;
-    assert stores_seen = 2
-      report "Expected two memory writes" severity failure;
+        -- first store: 7 to address 80 (0x50)
+        wait until rising_edge(clk) and memwrite = '1' for 300 ns;
+        assert memwrite = '1' and dataadr = x"00000050" and writedata = x"00000007"
+            report "first store is wrong" severity failure;
 
-    report "CPU test passed" severity note;
-    stop;
-    wait;
-  end process;
+        -- second store: 7 to address 84 (0x54)
+        wait until rising_edge(clk) and memwrite = '1' for 300 ns;
+        assert memwrite = '1' and dataadr = x"00000054" and writedata = x"00000007"
+            report "second store is wrong" severity failure;
+
+        -- there must be no more stores
+        wait until rising_edge(clk) and memwrite = '1' for 80 ns;
+        assert memwrite = '0' report "unexpected extra store" severity failure;
+
+        report "CPU test passed";
+        done <= true;
+        wait;
+    end process;
+
 end sim;
-
-

@@ -1,0 +1,9 @@
+# GHDL build folder
+build/
+
+# compiled and simulation files created outside build/
+*.exe
+*.o
+*.cf
+*.ghw
+*.vcd
